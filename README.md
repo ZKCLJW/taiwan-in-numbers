@@ -8,21 +8,25 @@ An entry for the make.fun bounty [Make the best national statistics site](https:
 
 A national statistics site for **Taiwan**, built as a readable atlas rather than a data dump.
 Six linked sections, each a click away: an **Overview** with the headline figures and the
-population curve since 1960; **Population** — births halving in a generation, the age structure,
-life expectancy; **Economy** — a chart that toggles between GDP growth and GDP per capita, plus
-prices, jobs and the 2025 minimum wage; **Trade** — exports and imports, what Taiwan sells
-(electronic parts are 39% of it) and where it goes; **Society** — health cover over 99%,
-literacy, energy; and **Regions** — all 22 cities and counties in a table you can search and
-sort. Every figure is an official statistic and names its publisher (DGBAS, the Ministry of the
-Interior, the Ministry of Finance and others), with a Sources & method page explaining the
-stamps.
+population curve since 1960, scrubbed by a year slider; **Population** — births halving in a
+generation, the age structure, a thirty-year ageing chart with the demographers' 7% / 14% / 20%
+threshold lines, and dependency ratios computed from the age bands; **Economy** — a chart that
+toggles between GDP growth and GDP per capita, the sector composition of GDP, plus prices, jobs
+and the 2025 minimum wage; **Trade** — exports and imports with a toggle to the trade surplus
+(computed live from the same series), what Taiwan sells (electronic parts are 39% of it) and
+where it goes; **Society** — health cover over 99%, literacy, energy, and life expectancy by
+sex; and **Regions** — all 22 cities and counties in a table you can search, sort, and compare
+side by side (tick up to three). Every figure is an official statistic and names its publisher
+(DGBAS, the Ministry of the Interior, the Ministry of Finance and others), with a Sources &
+method page explaining the stamps.
 
 ## Layout
 
 - `app/index.html` — the page shell and navigation
 - `app/data.js` — every figure, grouped by section, each with its source
 - `app/views.js` — the six views and the hand-drawn SVG charts
-- `app/main.js` — the hash router, the economy chart toggle, the regions search and sorting
+- `app/main.js` — the hash router, the overview year slider, the economy and trade chart
+  toggles, the regions search, sorting and compare tray
 - `app/style.css` — the ink-and-paper editorial styling
 - `main.ts` — the handover program: copies `app/` and `screenshots/` to the output and writes
   the dossier with the vendored library

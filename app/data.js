@@ -55,6 +55,21 @@ const TW = {
     note: 'Old-age dependency: about 28 people aged 65+ for every 100 of working age. Taiwan passes the 20% "super-aged" line in 2025 on current trends.',
     source: 'Ministry of the Interior',
   },
+  ageing: { // share of population aged 65+, %, MOI household registration (rounded)
+    // The milestone years are the published ones: the 65+ share crossed 7% in 1993 and 14% in
+    // 2018; the 2024 point is the same end-2024 figure as the age bands above.
+    years: [1993, 2000, 2010, 2018, 2024],
+    values: [7.1, 8.6, 10.7, 14.1, 19.4],
+    source: 'Ministry of the Interior, household registration, shares rounded',
+  },
+  lifeExp: { // life expectancy at birth, years, 2023, MOI life tables (already in the facts above)
+    entries: [
+      { label: 'Men', value: 77.0 },
+      { label: 'All persons', value: 80.2 },
+      { label: 'Women', value: 83.8 },
+    ],
+    source: 'Ministry of the Interior, life tables 2023',
+  },
 
   // ---- economy ----
   growth: { // real GDP growth, %, DGBAS
@@ -67,6 +82,11 @@ const TW = {
     values: [23091, 24577, 25036, 25905, 28393, 33775, 32811, 32379, 33983],
     source: 'DGBAS, national accounts',
   },
+  sectors: [ // share of GDP, %, DGBAS — the same "about" figures as the economy facts below
+    { label: 'Services', pct: 61 },
+    { label: 'Industry', pct: 37, note: 'manufacturing alone is about 32%' },
+    { label: 'Agriculture', pct: 1.6 },
+  ],
   economyFacts: [
     { label: 'GDP growth, 2024', value: '+4.84%', source: 'DGBAS' },
     { label: 'Inflation (CPI), 2024', value: '+2.18%', source: 'DGBAS' },

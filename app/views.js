@@ -18,7 +18,8 @@ function srcLine(text) {
   return `<p class="src" style="margin-top:6px">Source: ${text}</p>`;
 }
 
-// Line chart: series {years, values}; options {unit, color, min, max, height}
+// Line chart: series {years, values}; options {unit, color, min, max, height, area (fill colour
+// under the line), refLines [{v, label}] (dashed thresholds), highlight (index of a ringed point)}
 function lineChart(series, opt) {
   const w = 640, h = opt.height || 240, pl = 44, pr = 12, pt = 16, pb = 30;
   const min = opt.min !== undefined ? opt.min : Math.floor(Math.min(...series.values) * 0.92);
@@ -31,14 +32,23 @@ function lineChart(series, opt) {
     grid += `<line class="grid" x1="${pl}" y1="${Y(v)}" x2="${w - pr}" y2="${Y(v)}"/>` +
       `<text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12">${opt.fmt ? opt.fmt(v) : v}</text>`;
   }
+  const refs = (opt.refLines || []).filter((r) => r.v > min && r.v < max).map((r) => {
+    const left = r.pos === 'left';
+    return `<line class="refline" x1="${pl}" y1="${Y(r.v)}" x2="${w - pr}" y2="${Y(r.v)}"/>` +
+      `<text x="${left ? pl + 5 : w - pr - 4}" y="${Y(r.v) - 5}" text-anchor="${left ? 'start' : 'end'}" font-size="11.5" class="reflabel">${r.tag}</text>`;
+  }).join('');
   const pts = series.values.map((v, i) => `${X(i)},${Y(v)}`).join(' ');
+  const area = opt.area
+    ? `<polygon points="${pl},${h - pb} ${pts} ${X(series.values.length - 1)},${h - pb}" fill="${opt.area}" stroke="none"/>`
+    : '';
   const dots = series.values.map((v, i) =>
+    (opt.highlight === i ? `<circle cx="${X(i)}" cy="${Y(v)}" r="8" fill="none" stroke="${opt.color}" stroke-width="2"/>` : '') +
     `<circle cx="${X(i)}" cy="${Y(v)}" r="3.4" fill="${opt.color}"/>` +
     `<text x="${X(i)}" y="${Y(v) - 9}" text-anchor="middle" font-size="12" font-weight="bold">${opt.fmt ? opt.fmt(v) : v}</text>` +
     `<text x="${X(i)}" y="${h - 8}" text-anchor="middle" font-size="12">${series.years[i]}</text>`).join('');
   return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${opt.label}">` +
     grid + `<line class="axis" x1="${pl}" y1="${h - pb}" x2="${w - pr}" y2="${h - pb}"/>` +
-    `<polyline points="${pts}" fill="none" stroke="${opt.color}" stroke-width="2.6"/>${dots}</svg>`;
+    area + refs + `<polyline points="${pts}" fill="none" stroke="${opt.color}" stroke-width="2.6"/>${dots}</svg>`;
 }
 
 // Vertical bars: series {years, values}; options {color, fmt}
@@ -91,6 +101,20 @@ function tradeChart(t) {
     `<span><span class="sw" style="background:#24507e"></span>Imports</span><span>US$ billions</span></div>`;
 }
 
+// Dependency ratios, computed from the MOI age bands in data.js: dependants per 100 people of
+// working age (15–64). Nothing is typed in by hand, so the bars can never drift from the bands.
+function dependencyBars() {
+  const band = (label) => TW.ageBands.bands.find((b) => b.label === label).pct;
+  const work = band('15–64');
+  const rows = [
+    { label: 'Children 0–14', v: band('0–14') / work * 100, color: '#24507e' },
+    { label: 'Older people 65+', v: band('65+') / work * 100, color: '#c2402a' },
+    { label: 'All dependants', v: (band('0–14') + band('65+')) / work * 100, color: '#2e7d6b' },
+  ];
+  return rows.map((r) =>
+    `<div class="hbar"><span>${r.label}</span><span class="track"><span class="fill" style="display:block;width:${(r.v / 50) * 100}%;background:${r.color}"></span></span><span class="pct">${r.v.toFixed(1)}</span></div>`).join('');
+}
+
 // ---------- views ----------
 const Views = {
   home() {
@@ -110,7 +134,12 @@ const Views = {
       eased since — births fell below deaths in 2020 and have stayed there.</p>
       <div class="panel">
         <h3>Population, 1960–2024 (millions)</h3>
-        ${lineChart(TW.popTrend, { color: '#c2402a', label: 'Population trend in millions', fmt: (v) => v.toFixed(1), min: 9, max: 25 })}
+        <div id="pop-body">${lineChart(TW.popTrend, { color: '#c2402a', label: 'Population trend in millions', fmt: (v) => v.toFixed(1), min: 9, max: 25, area: 'rgba(194,64,42,0.10)', highlight: TW.popTrend.years.length - 1 })}</div>
+        <div class="slider-row">
+          <label for="pop-year">Year</label>
+          <input type="range" id="pop-year" min="0" max="${TW.popTrend.years.length - 1}" step="1" value="${TW.popTrend.years.length - 1}" aria-label="Scrub the population chart by year">
+          <span class="readout" id="pop-readout"></span>
+        </div>
         ${srcLine(TW.popTrend.source)}
       </div>
     </section>
@@ -158,6 +187,25 @@ const Views = {
         <p class="note">${TW.ageBands.note}</p>
         ${srcLine(TW.ageBands.source)}
       </div>
+    </section>
+    <section class="block" id="ageing">
+      <h2>Thirty years of ageing</h2>
+      <p class="intro">The share of residents aged 65 and over has nearly tripled in three
+      decades. Demographers grade societies by this share: 7% is an “ageing society”, 14% an
+      “aged society”, 20% a “super-aged society” — the dashed lines on the chart.</p>
+      <div class="panel">
+        <h3>Residents aged 65 and over, 1993–2024 (% of population)</h3>
+        ${lineChart(TW.ageing, { color: '#2e7d6b', label: 'Share of population aged 65 and over, percent', fmt: (v) => v.toFixed(1), min: 0, max: 22, area: 'rgba(46,125,107,0.12)', refLines: [{ v: 20, tag: '20% · super-aged', pos: 'left' }, { v: 14, tag: '14% · aged, crossed 2018', pos: 'right' }, { v: 7, tag: '7% · ageing, crossed 1993', pos: 'right' }] })}
+        ${srcLine(TW.ageing.source)}
+      </div>
+      <div class="panel">
+        <h3>Who supports whom — dependants per 100 people of working age (15–64)</h3>
+        ${dependencyBars()}
+        <p class="note">Computed from the end-2024 age bands above: for every 100 working-age
+        residents there are about 45 dependants, and nearly two-thirds of them are older people
+        rather than children — the arithmetic behind the pension and care debates.</p>
+        ${srcLine('Computed from Ministry of the Interior age bands, end of 2024')}
+      </div>
     </section>`;
   },
 
@@ -176,6 +224,18 @@ const Views = {
         <h3 id="econ-title">Real GDP growth, 2016–2024 (%)</h3>
         <div id="econ-body">${lineChart(TW.growth, { color: '#c2402a', label: 'Real GDP growth percent', fmt: (v) => v.toFixed(1), min: 0, max: 7.5 })}</div>
         ${srcLine(TW.growth.source)}
+      </div>
+    </section>
+    <section class="block">
+      <h2>What the economy is made of</h2>
+      <div class="panel">
+        <h3>Shares of GDP, 2024 (approximate)</h3>
+        <div class="mixbar">${TW.sectors.map((s, i) => `<div style="width:${s.pct}%;background:${['#24507e', '#c2402a', '#b9ac8e'][i]}" title="${s.label}"></div>`).join('')}</div>
+        <ul class="mixlist">${TW.sectors.map((s, i) => `<li><span class="sw" style="display:inline-block;width:12px;height:12px;border-radius:2px;background:${['#24507e', '#c2402a', '#b9ac8e'][i]};margin-right:6px"></span><strong>${s.label} — about ${s.pct}%</strong>${s.note ? ` · ${s.note}` : ''}</li>`).join('')}</ul>
+        <p class="note">Industry's share — over a third of GDP, in an economy this rich — is the
+        unusual part: most advanced economies de-industrialised long ago. Shares are rounded and
+        do not sum to exactly 100.</p>
+        ${srcLine('DGBAS, national accounts, 2024, shares rounded')}
       </div>
     </section>
     <section class="block">
@@ -199,9 +259,14 @@ const Views = {
     after.</p></div>
     <section class="block">
       <h2>Exports and imports, 2019–2024</h2>
+      <div class="toggle" role="group" aria-label="Choose the trade view">
+        <button id="tg-bars" class="on" type="button">Exports &amp; imports</button>
+        <button id="tg-surplus" type="button">Trade surplus</button>
+      </div>
       <div class="panel">
-        ${tradeChart(TW.tradeBalance)}
-        ${srcLine(TW.tradeBalance.source)}
+        <h3 id="trade-title">Exports and imports by year (US$ billions)</h3>
+        <div id="trade-body">${tradeChart(TW.tradeBalance)}</div>
+        ${srcLine(TW.tradeBalance.source + '; the surplus view is exports minus imports, computed from these figures')}
       </div>
     </section>
     <section class="block">
@@ -233,6 +298,13 @@ const Views = {
       <h2>Society in facts</h2>
       <div class="factgrid">${TW.societyFacts.map(factCard).join('')}</div>
       <div class="panel">
+        <h3>Life expectancy at birth, 2023 (years)</h3>
+        ${TW.lifeExp.entries.map((e) => `<div class="hbar"><span>${e.label}</span><span class="track"><span class="fill" style="display:block;width:${e.value}%;background:#2e7d6b"></span></span><span class="pct">${e.value.toFixed(1)}</span></div>`).join('')}
+        <p class="note">Women outlive men by nearly seven years — a gap in line with other
+        long-lived societies, and one reason the older population is mostly female.</p>
+        ${srcLine(TW.lifeExp.source)}
+      </div>
+      <div class="panel">
         <h3>The health bargain</h3>
         <p class="bigcallout">One insurance card, accepted at nearly every clinic and hospital on
         the island, covering <b>over 99% of residents</b> — and life expectancy of <b>80.2
@@ -247,15 +319,17 @@ const Views = {
     return `
     <div class="hero"><h1>Regions: <span class="accent">22 cities and counties</span></h1>
     <p class="lede">Six special municipalities hold roughly seven in ten residents. Search the
-    table, or click a column heading to sort it — the bars scale with New Taipei City, the largest
-    at 4.05 million.</p></div>
+    table, click a column heading to sort it — or tick up to three regions in the Compare column
+    to set them side by side. The bars scale with New Taipei City, the largest at 4.05 million.</p></div>
     <section class="block">
       <div class="controls">
         <input type="search" id="region-q" placeholder="Search a city or county…" aria-label="Search regions">
         <span class="count" id="region-count"></span>
       </div>
+      <div class="panel compare-panel" id="compare-panel"></div>
       <table class="regions">
         <thead><tr>
+          <th class="cmphead">Compare</th>
           <th data-sort="name">City / county</th>
           <th data-sort="type">Type</th>
           <th data-sort="pop" class="num">Population</th>
