@@ -46,6 +46,12 @@ const TW = {
     { label: 'Life expectancy, women', value: '83.8 yrs', sub: '2023', source: 'MOI' },
     { label: 'Natural change', value: 'negative since 2020', sub: 'deaths exceed births', source: 'MOI' },
   ],
+  naturalChange: { // births and deaths, 2024, MOI — births exact, deaths as published ("about")
+    births: 134856,
+    deaths: 202000,
+    year: 2024,
+    source: 'Ministry of the Interior (births exact; deaths rounded, as published)',
+  },
   ageBands: { // share of population, end 2024, MOI (rounded)
     bands: [
       { label: '0–14', pct: 11.7 },
@@ -81,6 +87,23 @@ const TW = {
     years: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024],
     values: [23091, 24577, 25036, 25905, 28393, 33775, 32811, 32379, 33983],
     source: 'DGBAS, national accounts',
+  },
+  cpi: { // consumer price index, annual change, %, DGBAS (the 2024 point is the +2.18% in the facts)
+    years: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024],
+    values: [1.40, 0.62, 1.35, 0.56, -0.23, 1.96, 2.95, 2.49, 2.18],
+    source: 'DGBAS, consumer price index, annual change',
+  },
+  unemployment: { // unemployment rate, annual average, %, DGBAS (2024 is the 3.38% in the facts)
+    years: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024],
+    values: [3.92, 3.76, 3.71, 3.73, 3.85, 3.95, 3.67, 3.48, 3.38],
+    source: 'DGBAS, manpower survey, annual average',
+  },
+  minWage: { // monthly minimum wage in force each year, NT$, MOL minimum wage history
+    // Each year's rate took effect on 1 January (the 2016 point is the NT$20,008 rate set in
+    // 2015); the 2025 point is the NT$28,590 / NT$190-per-hour figure in the facts below.
+    years: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
+    values: [20008, 21009, 22000, 23100, 23800, 24000, 25250, 26400, 27470, 28590],
+    source: 'Ministry of Labor, history of minimum wage adjustments',
   },
   sectors: [ // share of GDP, %, DGBAS — the same "about" figures as the economy facts below
     { label: 'Services', pct: 61 },

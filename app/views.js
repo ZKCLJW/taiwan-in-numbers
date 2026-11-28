@@ -179,6 +179,21 @@ const Views = {
       </div>
     </section>
     <section class="block">
+      <h2>Natural change: the crossover</h2>
+      <p class="intro">Since 2020 the island has recorded more deaths than births every year —
+      the “natural decrease” behind the population peak. Here is the 2024 arithmetic, from the
+      same Ministry of the Interior counts used across this page.</p>
+      <div class="panel" id="natural-change">
+        <h3>Births and deaths, 2024</h3>
+        <div class="hbar"><span>Births</span><span class="track"><span class="fill" style="display:block;width:${(TW.naturalChange.births / TW.naturalChange.deaths * 100).toFixed(1)}%;background:#24507e"></span></span><span class="pct">${TW.naturalChange.births.toLocaleString('en-US')}</span></div>
+        <div class="hbar"><span>Deaths</span><span class="track"><span class="fill" style="display:block;width:100%;background:#c2402a"></span></span><span class="pct">about ${TW.naturalChange.deaths.toLocaleString('en-US')}</span></div>
+        <p class="note">Deaths exceeded births by about ${Math.round((TW.naturalChange.deaths - TW.naturalChange.births) / 1000)},000 people in 2024
+        (computed from the two bars) — before migration, that gap alone is roughly the population
+        of a small county, every year.</p>
+        ${srcLine(TW.naturalChange.source)}
+      </div>
+    </section>
+    <section class="block">
       <h2>Who the 23.4 million are</h2>
       <div class="factgrid">${TW.populationFacts.map(factCard).join('')}</div>
       <div class="panel">
@@ -215,15 +230,27 @@ const Views = {
     <p class="lede">A top-25 world economy on 36,000 km². Growth stumbled in 2023 with the global
     electronics cycle, then snapped back in 2024 on AI hardware demand.</p></div>
     <section class="block">
-      <h2>Growth and income</h2>
+      <h2>Growth, income, prices and jobs</h2>
       <div class="toggle" role="group" aria-label="Choose the series">
         <button id="tg-growth" class="on" type="button">GDP growth %</button>
         <button id="tg-capita" type="button">GDP per capita US$</button>
+        <button id="tg-cpi" type="button">Inflation (CPI) %</button>
+        <button id="tg-unemp" type="button">Unemployment %</button>
       </div>
       <div class="panel" id="econ-chart">
         <h3 id="econ-title">Real GDP growth, 2016–2024 (%)</h3>
-        <div id="econ-body">${lineChart(TW.growth, { color: '#c2402a', label: 'Real GDP growth percent', fmt: (v) => v.toFixed(1), min: 0, max: 7.5 })}</div>
-        ${srcLine(TW.growth.source)}
+        <div id="econ-body">${lineChart(TW.growth, { color: '#c2402a', label: 'Real GDP growth percent', fmt: (v) => v.toFixed(1), min: 0, max: 7.5 })}${srcLine(TW.growth.source)}</div>
+      </div>
+    </section>
+    <section class="block">
+      <h2>The wage floor</h2>
+      <div class="panel">
+        <h3>Monthly minimum wage, 2016–2025 (NT$)</h3>
+        ${barChart(TW.minWage, { color: '#2e7d6b', label: 'Monthly minimum wage in NT dollars', fmt: (v) => Math.round(v).toLocaleString('en-US') })}
+        <p class="note">Raised every single year since 2016 — up ${((TW.minWage.values[TW.minWage.values.length - 1] / TW.minWage.values[0] - 1) * 100).toFixed(1)}% across the
+        decade shown (computed from the bars), one of the steadiest policy lines in the whole
+        atlas. The hourly rate moved with it, reaching NT$190 in 2025.</p>
+        ${srcLine(TW.minWage.source)}
       </div>
     </section>
     <section class="block">
@@ -316,11 +343,32 @@ const Views = {
   },
 
   regions() {
+    // Aggregate panel, computed live from the table's own MOI figures — never typed in by
+    // hand, so it cannot drift from the rows below.
+    const total = TW.regions.reduce((a, r) => a + r.pop, 0);
+    const muniPop = TW.regions.filter((r) => r.type.startsWith('Special municipality'))
+      .reduce((a, r) => a + r.pop, 0);
+    const asc = TW.regions.map((r) => r.pop).sort((a, b) => a - b);
+    const median = (asc[asc.length / 2 - 1] + asc[asc.length / 2]) / 2;
+    const aggCards = [
+      { label: 'Total, all 22 regions', value: (total / 1000000).toFixed(2) + ' M', sub: 'the table below, summed', source: 'Computed from MOI figures below' },
+      { label: 'Live in the six special municipalities', value: (muniPop / total * 100).toFixed(1) + '%', sub: 'of all residents', source: 'Computed from MOI figures below' },
+      { label: 'Median city or county', value: Math.round(median / 1000) + ' k people', sub: 'half the regions are smaller', source: 'Computed from MOI figures below' },
+      { label: 'Largest vs smallest', value: Math.round(TW.regions[0].pop / TW.regions[TW.regions.length - 1].pop) + '×', sub: 'New Taipei City vs Lienchiang County', source: 'Computed from MOI figures below' },
+    ].map(factCard).join('');
     return `
     <div class="hero"><h1>Regions: <span class="accent">22 cities and counties</span></h1>
     <p class="lede">Six special municipalities hold roughly seven in ten residents. Search the
     table, click a column heading to sort it — or tick up to three regions in the Compare column
     to set them side by side. The bars scale with New Taipei City, the largest at 4.05 million.</p></div>
+    <section class="block">
+      <div class="panel" id="regions-agg">
+        <h3>The 22 in aggregate — computed from the table</h3>
+        <div class="factgrid">${aggCards}</div>
+        <p class="note">This panel is arithmetic on the table below, done in your browser:
+        add the rows up and this is what falls out.</p>
+      </div>
+    </section>
     <section class="block">
       <div class="controls">
         <input type="search" id="region-q" placeholder="Search a city or county…" aria-label="Search regions">

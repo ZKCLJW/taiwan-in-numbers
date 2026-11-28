@@ -104,21 +104,39 @@ function wireRegions() {
 }
 
 function wireEconomy() {
-  const g = document.getElementById('tg-growth');
-  const c = document.getElementById('tg-capita');
-  if (!g || !c) return;
-  const show = (which) => {
-    g.classList.toggle('on', which === 'growth');
-    c.classList.toggle('on', which === 'capita');
-    document.getElementById('econ-title').textContent = which === 'growth'
-      ? 'Real GDP growth, 2016–2024 (%)'
-      : 'GDP per capita, 2016–2024 (US$)';
-    document.getElementById('econ-body').innerHTML = which === 'growth'
-      ? lineChart(TW.growth, { color: '#c2402a', label: 'Real GDP growth percent', fmt: (v) => v.toFixed(1), min: 0, max: 7.5 })
-      : lineChart(TW.perCapita, { color: '#24507e', label: 'GDP per capita in US dollars', fmt: (v) => '$' + Math.round(v / 1000) + 'k', min: 20000, max: 36000 });
+  const btns = {
+    growth: document.getElementById('tg-growth'),
+    capita: document.getElementById('tg-capita'),
+    cpi: document.getElementById('tg-cpi'),
+    unemp: document.getElementById('tg-unemp'),
   };
-  g.addEventListener('click', () => show('growth'));
-  c.addEventListener('click', () => show('capita'));
+  if (!btns.growth || !btns.capita || !btns.cpi || !btns.unemp) return;
+  // Each series swaps in its own chart AND its own source line, so the stamp under the
+  // chart always names the series actually on screen.
+  const configs = {
+    growth: {
+      title: 'Real GDP growth, 2016–2024 (%)',
+      html: () => lineChart(TW.growth, { color: '#c2402a', label: 'Real GDP growth percent', fmt: (v) => v.toFixed(1), min: 0, max: 7.5 }) + srcLine(TW.growth.source),
+    },
+    capita: {
+      title: 'GDP per capita, 2016–2024 (US$)',
+      html: () => lineChart(TW.perCapita, { color: '#24507e', label: 'GDP per capita in US dollars', fmt: (v) => '$' + Math.round(v / 1000) + 'k', min: 20000, max: 36000 }) + srcLine(TW.perCapita.source),
+    },
+    cpi: {
+      title: 'Inflation — CPI annual change, 2016–2024 (%)',
+      html: () => lineChart(TW.cpi, { color: '#b07d2b', label: 'Consumer price inflation percent', fmt: (v) => v.toFixed(2), min: -0.6, max: 3.4 }) + srcLine(TW.cpi.source),
+    },
+    unemp: {
+      title: 'Unemployment rate, 2016–2024 (%, annual average)',
+      html: () => lineChart(TW.unemployment, { color: '#6b4a8a', label: 'Unemployment rate percent', fmt: (v) => v.toFixed(2), min: 3.2, max: 4.1 }) + srcLine(TW.unemployment.source),
+    },
+  };
+  const show = (which) => {
+    for (const k of Object.keys(btns)) btns[k].classList.toggle('on', k === which);
+    document.getElementById('econ-title').textContent = configs[which].title;
+    document.getElementById('econ-body').innerHTML = configs[which].html();
+  };
+  for (const k of Object.keys(btns)) btns[k].addEventListener('click', () => show(k));
 }
 
 function wireHome() {
